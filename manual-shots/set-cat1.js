@@ -1,0 +1,21 @@
+const { open } = require('/root/.claude/skills/playwright-odoo/scripts/odoo_pw.js');
+const path = require('path');
+const OUT = path.join(__dirname, 'setup', 'img');
+const BASE = 'https://eg-tst.mx-erp.com';
+(async () => {
+  const { browser, page } = await open({ baseUrl: BASE, db: 'eg-tst', company: 'Empire Granite' });
+  await page.setViewportSize({ width: 1700, height: 1000 });
+  const clean = () => page.evaluate(() => document.querySelectorAll('.o_notification').forEach(e => e.remove()));
+  await page.goto(`${BASE}/odoo/action-product.product_category_action_form/7`);
+  await page.waitForSelector('.o_form_view', { timeout: 20000 }); await page.waitForTimeout(2500); await clean();
+  await page.screenshot({ path: `${OUT}/cat-1-fg.png` });
+  await page.goto(`${BASE}/odoo/action-product.product_category_action_form/5`);
+  await page.waitForSelector('.o_form_view', { timeout: 20000 }); await page.waitForTimeout(2500); await clean();
+  await page.screenshot({ path: `${OUT}/cat-2-slab.png` });
+  await page.goto(`${BASE}/odoo/action-sale.action_quotations_with_onboarding/2486`);
+  await page.waitForSelector('.o_form_view', { timeout: 20000 }); await page.waitForTimeout(3000); await clean();
+  await page.locator('.o_data_row').first().locator('td').nth(2).click(); await page.waitForTimeout(2500);
+  await page.screenshot({ path: `${OUT}/cat-3-so.png` });
+  console.log('MODAL', await page.locator('.modal').count(), 'SUGG', await page.getByText('ราคาแนะนำ').count());
+  await browser.close();
+})().catch(e => { console.error('ERR', e.message); process.exit(1); });

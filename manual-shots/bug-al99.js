@@ -1,0 +1,26 @@
+const { open } = require('/root/.claude/skills/playwright-odoo/scripts/odoo_pw.js');
+const path = require('path');
+const OUT = path.join(__dirname, 'bug', 'img');
+const BASE = 'https://eg-tst.mx-erp.com';
+(async () => {
+  const { browser, page } = await open({ baseUrl: BASE, db: 'eg-tst', company: 'Empire Granite' });
+  page.setDefaultTimeout(15000);
+  await page.setViewportSize({ width: 1500, height: 800 });
+  const clean = () => page.evaluate(() => document.querySelectorAll('.o_notification').forEach(e => e.remove()));
+  await page.goto(`${BASE}/odoo/action-stone_slab_inventory.action_stone_intercompany_dashboard`); await page.waitForTimeout(7000); await clean();
+  console.log('OPTS', await page.locator('#stone_ic_company_filter option').allInnerTexts());
+  await page.locator('.stone_ic_card').first().click(); await page.waitForTimeout(1500);
+  await page.screenshot({ path: `${OUT}/al99-1-filter-links.png` });
+  console.log('LINKS', await page.locator('.stone_ic_drawer_table a').allInnerTexts());
+  await page.locator('#stone_ic_company_filter').selectOption({ label: 'Empire Granite' }); await page.waitForTimeout(800);
+  console.log('CARDS granite', await page.locator('.stone_ic_card').count());
+  const names = await page.locator('#stone_ic_company_filter option').allInnerTexts();
+  const other = names.find(n => n !== 'ทุกบริษัท' && n !== 'Empire Granite' && !/Empire Stone|Granite/.test(n));
+  await page.locator('#stone_ic_company_filter').selectOption({ index: 0 }); await page.waitForTimeout(500);
+  console.log('CARDS all', await page.locator('.stone_ic_card').count());
+  await page.locator('.stone_ic_card').first().click(); await page.waitForTimeout(800);
+  await page.locator('.stone_ic_drawer_table a').first().click(); await page.waitForTimeout(4000);
+  console.log('OPENED', page.url(), (await page.locator('.o_form_view').first().innerText().catch(() => 'noform')).replace(/\n/g,' | ').slice(0, 120));
+  await page.screenshot({ path: `${OUT}/al99-2-opened-so.png` });
+  await browser.close();
+})().catch(e => { console.error('ERR', e.message.slice(0, 300)); process.exit(1); });

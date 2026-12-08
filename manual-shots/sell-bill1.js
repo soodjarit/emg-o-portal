@@ -1,0 +1,20 @@
+const { open } = require('/root/.claude/skills/playwright-odoo/scripts/odoo_pw.js');
+const path = require('path');
+const OUT = path.join(__dirname, 'sell', 'img');
+const BASE = 'https://eg-tst.mx-erp.com';
+(async () => {
+  const { browser, page } = await open({ baseUrl: BASE, db: 'eg-tst', company: 'Empire Granite' });
+  await page.setViewportSize({ width: 1700, height: 1000 });
+  const clean = () => page.evaluate(() => document.querySelectorAll('.o_notification').forEach(e => e.remove()));
+  await page.goto(`${BASE}/odoo/action-stone_slab_inventory.action_task_billing_alerts`); await page.waitForTimeout(5000); await clean();
+  await page.locator('.o_group_header').first().click(); await page.waitForTimeout(1500);
+  await page.screenshot({ path: `${OUT}/bill-1-alerts.png` });
+  console.log('LIST', (await page.locator('.o_list_renderer').innerText()).replace(/\n/g, ' | ').slice(0, 600));
+  await page.locator('.o_data_row').first().locator('td').nth(2).click(); await page.waitForTimeout(4000); await clean();
+  await page.getByRole('tab', { name: 'Billing Stages' }).click(); await page.waitForTimeout(1500);
+  await page.screenshot({ path: `${OUT}/bill-2-stages.png` });
+  console.log('FORM', (await page.locator('.o_form_view').innerText()).replace(/\n/g, ' | ').slice(0, 900));
+  const btn = page.getByRole('button', { name: 'ยืนยันพร้อมเก็บเงิน' });
+  console.log('CONFIRMBTN', await btn.count());
+  await browser.close();
+})().catch(e => { console.error('ERR', e.message); process.exit(1); });

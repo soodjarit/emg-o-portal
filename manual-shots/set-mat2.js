@@ -1,0 +1,21 @@
+const { open } = require('/root/.claude/skills/playwright-odoo/scripts/odoo_pw.js');
+const path = require('path');
+const OUT = path.join(__dirname, 'setup', 'img');
+const BASE = 'https://eg-tst.mx-erp.com';
+(async () => {
+  const { browser, page } = await open({ baseUrl: BASE, db: 'eg-tst', company: 'Empire Granite' });
+  await page.setViewportSize({ width: 1700, height: 1500 });
+  const clean = () => page.evaluate(() => document.querySelectorAll('.o_notification').forEach(e => e.remove()));
+  await page.goto(`${BASE}/odoo/action-stone_slab_inventory.action_stone_material_setup_wizard`); await page.waitForSelector('.o_form_view', { timeout: 20000 }); await page.waitForTimeout(3000); await clean();
+  const fill = async (n, v) => { const i = page.locator(`[name="${n}"] input`).first(); await i.click(); await i.fill(String(v)); };
+  await fill('material_name', '[คู่มือ] หินตัวอย่าง SAMPLE');
+  await page.locator('[name="material_category"] input').first().click(); await page.waitForTimeout(600);
+  await page.locator('.o_select_menu_menu, .o-dropdown--menu').getByText('Granite', { exact: true }).first().click(); await page.waitForTimeout(400);
+  await fill('base_code', 'MAN-GR'); await fill('origin_country', 'Brazil');
+  await fill('slab_price_cbm', 40000); await fill('slab_cost', 500);
+  await page.locator('[name="has_block"] input').check().catch(async () => { await page.locator('[name="has_block"]').click(); });
+  await page.waitForTimeout(800);
+  console.log('AFTERBLOCK', JSON.stringify(await page.locator('.modal [name]').evaluateAll(es => [...new Set(es.map(e => e.getAttribute('name')))])));
+  await page.screenshot({ path: `${OUT}/mat-2-filled.png` });
+  await browser.close();
+})().catch(e => { console.error('ERR', e.message); process.exit(1); });

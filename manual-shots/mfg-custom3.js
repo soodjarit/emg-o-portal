@@ -1,0 +1,25 @@
+const { open } = require('/root/.claude/skills/playwright-odoo/scripts/odoo_pw.js');
+const path = require('path');
+const OUT = path.join(__dirname, 'mfg', 'img');
+const BASE = 'https://eg-tst.mx-erp.com';
+(async () => {
+  const { browser, page } = await open({ baseUrl: BASE, db: 'eg-tst', company: 'Empire Granite' });
+  await page.setViewportSize({ width: 1700, height: 1000 });
+  await page.goto(`${BASE}/odoo/action-sale.action_quotations_with_onboarding/2463`); await page.waitForSelector('.o_form_view'); await page.waitForTimeout(3000);
+  await page.evaluate(() => document.querySelectorAll('.o_notification').forEach(e => e.remove()));
+  await page.locator('button[name="action_open_produce_fg_wizard"]').first().click(); await page.waitForSelector('.modal'); await page.waitForTimeout(1000);
+  await page.locator('.modal .o_field_x2many_list_row_add a').click(); await page.waitForTimeout(800);
+  const prod = page.locator('.modal .o_data_row td[name="product_id"] input').first();
+  await prod.fill('MAN-HW-01'); await page.waitForTimeout(1500);
+  await page.locator('.o-autocomplete--dropdown-item').first().click(); await page.waitForTimeout(800);
+  const qty = page.locator('.modal .o_data_row td[name="qty"] input').first();
+  await qty.fill('4'); await page.waitForTimeout(500);
+  await page.locator('.modal .modal-header').click(); await page.waitForTimeout(500);
+  await page.screenshot({ path: `${OUT}/custom-bom-wizard-filled.png` });
+  await page.locator('.modal button:has-text("สร้าง BOM + MO")').click();
+  await page.waitForTimeout(5000);
+  await page.evaluate(() => document.querySelectorAll('.o_notification').forEach(e => e.remove()));
+  console.log('URL', page.url());
+  await page.screenshot({ path: `${OUT}/custom-mo-created.png`, clip: { x: 0, y: 0, width: 1500, height: 900 } });
+  await browser.close();
+})().catch(e => { console.error('ERR', e.message); process.exit(1); });

@@ -1,0 +1,27 @@
+const { open } = require('/root/.claude/skills/playwright-odoo/scripts/odoo_pw.js');
+const path = require('path');
+const OUT = path.join(__dirname, 'mfg', 'img');
+const BASE = 'https://eg-tst.mx-erp.com';
+(async () => {
+  const { browser, page } = await open({ baseUrl: BASE, db: 'eg-tst', company: 'Empire Granite' });
+  await page.setViewportSize({ width: 1700, height: 1350 });
+  const clean = () => page.evaluate(() => document.querySelectorAll('.o_notification').forEach(e => e.remove()));
+  const btns = async () => console.log('BTN', JSON.stringify(await page.locator('.o_statusbar_buttons button').allInnerTexts()));
+  await page.goto(`${BASE}/odoo/manufacturing/81/mrp.production/2425`);
+  await page.waitForSelector('.o_form_view'); await page.waitForTimeout(3000); await clean();
+  await page.getByText('ไม่มีการประกอบต่อ').first().click(); await page.waitForTimeout(500);
+  await page.locator('.o_form_button_save').click(); await page.waitForTimeout(1500);
+  await page.getByRole('button', { name: 'ย้ายไปสถานีตัด' }).click(); await page.waitForTimeout(3000); await clean();
+  console.log('MODAL1', await page.locator('.modal').count() ? await page.locator('.modal').innerText() : '-');
+  await btns();
+  await page.getByRole('button', { name: 'ยืนยัน', exact: true }).click(); await page.waitForTimeout(4000); await clean();
+  console.log('MODAL2', await page.locator('.modal').count() ? await page.locator('.modal').innerText() : '-');
+  await btns();
+  await page.screenshot({ path: `${OUT}/cp-3-confirmed.png` });
+  await page.getByRole('tab', { name: 'ชิ้นงาน (แผน/จริง)' }).click(); await page.waitForTimeout(1000);
+  await page.screenshot({ path: `${OUT}/cp-4-pieces-plan.png` });
+  await page.getByRole('button', { name: 'คัดลอกแผนเป็นขนาดจริง' }).click(); await page.waitForTimeout(2000); await clean();
+  await page.screenshot({ path: `${OUT}/cp-5-pieces-actual.png` });
+  await btns();
+  await browser.close();
+})().catch(e => { console.error('ERR', e.message); process.exit(1); });

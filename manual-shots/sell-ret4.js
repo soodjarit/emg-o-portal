@@ -1,0 +1,28 @@
+const { open } = require('/root/.claude/skills/playwright-odoo/scripts/odoo_pw.js');
+const path = require('path');
+const OUT = path.join(__dirname, 'sell', 'img');
+const BASE = 'https://eg-tst.mx-erp.com';
+(async () => {
+  const { browser, page } = await open({ baseUrl: BASE, db: 'eg-tst', company: 'Empire Granite' });
+  await page.setViewportSize({ width: 1700, height: 1000 });
+  const clean = () => page.evaluate(() => document.querySelectorAll('.o_notification').forEach(e => e.remove()));
+  await page.goto(`${BASE}/odoo/action-434/3034/stock.picking/3048`);
+  await page.waitForSelector('.o_form_view'); await page.waitForTimeout(2000); await clean();
+  await page.getByText('รายละเอียด', { exact: true }).first().click();
+  await page.waitForSelector('.modal'); await page.waitForTimeout(1500);
+  await page.locator('.modal').getByText('เพิ่มรายการ').click(); await page.waitForTimeout(800);
+  const lot = page.locator('.modal .o_data_row [name="lot_id"] input, .modal .o_data_row input').first();
+  await lot.fill('BLK-26-1756-001'); await page.waitForTimeout(1500);
+  await page.screenshot({ path: `${OUT}/ret-5-lot.png` });
+  const opts = await page.locator('.ui-menu-item-wrapper').allInnerTexts();
+  console.log('OPTS', JSON.stringify(opts));
+  if (opts.length) await page.locator('.ui-menu-item-wrapper').first().click();
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: `${OUT}/ret-6-lot-picked.png` });
+  await page.locator('.modal footer').getByText('บันทึก', {exact:true}).click(); await page.waitForTimeout(2000); await clean();
+  await page.screenshot({ path: `${OUT}/ret-7-saved.png` });
+  await page.getByRole('button', {name:'ยืนยัน', exact:true}).click(); await page.waitForTimeout(3500); await clean();
+  await page.screenshot({ path: `${OUT}/ret-8-done.png` });
+  console.log('BTN', JSON.stringify(await page.locator('.o_form_statusbar button').allInnerTexts()));
+  await browser.close();
+})().catch(e => { console.error('ERR', e.message); process.exit(1); });

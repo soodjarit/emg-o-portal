@@ -1,0 +1,28 @@
+const { open } = require('/root/.claude/skills/playwright-odoo/scripts/odoo_pw.js');
+const path = require('path');
+const OUT = path.join(__dirname, 'sell', 'img');
+const BASE = 'https://eg-tst.mx-erp.com';
+(async () => {
+  const { browser, page } = await open({ baseUrl: BASE, db: 'eg-tst', company: 'Empire Granite' });
+  await page.setViewportSize({ width: 1700, height: 1000 });
+  const clean = () => page.evaluate(() => document.querySelectorAll('.o_notification').forEach(e => e.remove()));
+  await page.goto(`${BASE}/odoo/action-stock.action_picking_tree_all`);
+  await page.waitForSelector('.o_list_view', { timeout: 20000 }); await page.waitForTimeout(2000);
+  await page.locator('.o_searchview_input').fill('EG01/OUT/01042');
+  await page.keyboard.press('Enter'); await page.waitForTimeout(2000);
+  await page.locator('.o_data_row').first().click();
+  await page.waitForSelector('.o_form_view'); await page.waitForTimeout(2000); await clean();
+  await page.getByRole('button', { name: /Return|คืน/ }).first().click();
+  await page.waitForSelector('.modal'); await page.waitForTimeout(1500);
+  await page.screenshot({ path: `${OUT}/ret-1-wizard.png` });
+  await page.locator('.modal .o_data_row td.o_list_number_cell, .modal .o_data_row .o_data_cell:nth-child(2)').first().click(); await page.waitForTimeout(500);
+  const q = page.locator('.modal .o_data_row input').last();
+  console.log('qty inputs', await page.locator('.modal .o_data_row input').count());
+  await q.fill('1'); await page.keyboard.press('Tab'); await page.locator('.modal-title').click(); await page.waitForTimeout(500);
+  await page.screenshot({ path: `${OUT}/ret-2-wizard-qty.png` });
+  await page.locator('.modal footer button.btn-primary').first().click();
+  await page.waitForTimeout(3000); await clean();
+  await page.screenshot({ path: `${OUT}/ret-3-receipt.png` });
+  console.log('URL', page.url());
+  await browser.close();
+})().catch(e => { console.error('ERR', e.message); process.exit(1); });

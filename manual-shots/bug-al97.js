@@ -1,0 +1,23 @@
+const { open } = require('/root/.claude/skills/playwright-odoo/scripts/odoo_pw.js');
+const path = require('path');
+const OUT = path.join(__dirname, 'bug', 'img');
+const BASE = 'https://eg-tst.mx-erp.com';
+(async () => {
+  const { browser, page } = await open({ baseUrl: BASE, db: 'eg-tst', company: 'Empire Granite' });
+  page.setDefaultTimeout(15000);
+  await page.setViewportSize({ width: 1500, height: 900 });
+  const clean = () => page.evaluate(() => document.querySelectorAll('.o_notification').forEach(e => e.remove()));
+  await page.goto(`${BASE}/odoo/project/60/tasks`); await page.waitForTimeout(7000); await clean();
+  console.log('COLS', await page.locator('.o_kanban_group').count(), (await page.locator('.o_kanban_header').allInnerTexts()).map(s => s.replace(/\n/g,' ')));
+  await page.screenshot({ path: `${OUT}/al97-1-before.png` });
+  const card = page.locator('.o_kanban_record', { hasText: 'กาวและปูนยาแนว' }).first();
+  const done = page.locator('.o_kanban_group').filter({ hasText: 'Done' }).first();
+  console.log('CARD', await card.count(), 'DONECOL', await done.count());
+  const cb = await card.boundingBox(); const db = await done.boundingBox();
+  await page.mouse.move(cb.x + cb.width / 2, cb.y + 20); await page.mouse.down();
+  await page.mouse.move(cb.x + cb.width / 2 + 30, cb.y + 40, { steps: 5 });
+  await page.mouse.move(db.x + db.width / 2, db.y + 120, { steps: 25 });
+  await page.waitForTimeout(500); await page.mouse.up(); await page.waitForTimeout(3500); await clean();
+  await page.screenshot({ path: `${OUT}/al97-2-after-drag.png` });
+  await browser.close();
+})().catch(e => { console.error('ERR', e.message.slice(0, 300)); process.exit(1); });

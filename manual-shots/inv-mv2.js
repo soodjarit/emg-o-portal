@@ -1,0 +1,35 @@
+const { open } = require('/root/.claude/skills/playwright-odoo/scripts/odoo_pw.js');
+const path = require('path');
+const OUT = path.join(__dirname, 'inv', 'img');
+const BASE = 'https://eg-tst.mx-erp.com';
+(async () => {
+  const { browser, page } = await open({ baseUrl: BASE, db: 'eg-tst', company: 'Empire Granite' });
+  await page.setViewportSize({ width: 1700, height: 1000 });
+  const clean = () => page.evaluate(() => document.querySelectorAll('.o_notification').forEach(e => e.remove()));
+  const pick = async (id, text, menuText) => {
+    const inp = page.locator(`#${id}`); await inp.click(); await inp.fill(text); await page.waitForTimeout(1500);
+    console.log('DD', JSON.stringify(await page.locator('.o-autocomplete--dropdown-menu, .ui-autocomplete').allInnerTexts())); await page.locator('.o-autocomplete--dropdown-menu li, .ui-autocomplete li').filter({ hasText: menuText || text }).first().click(); await page.waitForTimeout(800);
+  };
+  await page.goto(`${BASE}/odoo/action-stock.action_picking_tree_all/new`);
+  await page.waitForSelector('.o_form_view'); await page.waitForTimeout(3000); await clean();
+  await pick('picking_type_id_0', 'Internal', 'Internal Transfers');
+  console.log('SRC', await page.locator('#location_id_0').inputValue(), 'DEST', await page.locator('#location_dest_id_0').inputValue());
+  await pick('location_id_0', 'Stone Available', 'Stone Inventory/Stone Available');
+  await pick('location_dest_id_0', 'โรง 2/Lock A/Row 1', 'Stone Available/โรง 2/Lock A/Row 1');
+  console.log('DEST', await page.locator('#location_dest_id_0').inputValue());
+  await page.getByText('เพิ่มสินค้า').last().click(); await page.waitForTimeout(800);
+  const pin = page.locator('.o_data_row.o_selected_row input').first();
+  await pin.fill('1-2-232-SL'); await page.waitForTimeout(1800);
+  console.log('PDD', JSON.stringify(await page.locator('.ui-autocomplete, .o-autocomplete--dropdown-menu').allInnerTexts()));
+  await page.locator('.ui-autocomplete li, .o-autocomplete--dropdown-menu li').filter({ hasText: 'Polished' }).filter({ hasNotText: 'สร้าง' }).first().click(); await page.waitForTimeout(800);
+  const q = page.locator('.o_data_row.o_selected_row td[name=product_uom_qty] input'); await q.click(); await q.fill('1'); await page.waitForTimeout(500);
+  await page.locator('.o_form_button_save').click(); await page.waitForTimeout(2500); await clean();
+  await page.getByRole('button', { name: 'ยืนยัน', exact: true }).click(); await page.waitForTimeout(3500); await clean();
+  console.log('BTN', JSON.stringify(await page.locator('.o_statusbar_buttons button').allInnerTexts()), page.url());
+  await page.screenshot({ path: `${OUT}/mv-3-confirmed.png` });
+  await page.locator('.o_stat_button, .oe_stat_button, .o_button_box button').filter({ hasText: 'Moves' }).first().click().catch(e=>console.log('NOMOVES'));
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: `${OUT}/mv-4-moves.png` });
+  console.log('LIST', (await page.locator('.o_list_view').innerText()).slice(0,500));
+  await browser.close();
+})().catch(e => { console.error('ERR', e.message); process.exit(1); });
